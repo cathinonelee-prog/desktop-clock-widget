@@ -70,6 +70,7 @@ let quitting = false;
 let updater = null;
 let updateTimer = null;
 let availableUpdate = null;
+let lastDragEndAt = 0;
 let failedHotkeys = [];
 let lastFailedHotkeyKey = '';
 let registeredHotkeySignature = '';
@@ -380,6 +381,12 @@ function startHoverPoll() {
 
   hoverPollTimer = setInterval(() => {
     if (!windowManager) return;
+    // 拖动时钟时不要弹出日历：日历不会跟着窗口走，拖完再按悬浮逻辑决定
+    if (windowManager.drag || Date.now() - lastDragEndAt < 600) {
+      clearTimeout(showTimer);
+      showTimer = null;
+      return;
+    }
     const point = screen.getCursorScreenPoint();
 
     let hoveredInstance = null;
@@ -578,6 +585,9 @@ function registerIpc() {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!win || win.isDestroyed()) return;
     windowManager.resizeToContent(win, size);
+    // 尺寸变了会挪动时钟，日历跟着重新贴回去，避免“分家”
+    const id = windowManager.idOf(win);
+    if (id && calendarWindow?.isVisible() && calendarWindow.anchorId === id) calendarWindow.position();
   });
 
   ipcMain.on('widget:snap', (event) => {
@@ -596,6 +606,7 @@ function registerIpc() {
   ipcMain.on('widget:drag-end', (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win && !win.isDestroyed()) windowManager.endDrag();
+    lastDragEndAt = Date.now();
   });
 
   ipcMain.on('widget:contextmenu', (event, instanceId) => {
@@ -709,6 +720,46 @@ app.whenReady().then(() => {
   startHoverPoll();
   applyAutostart(config.get().behavior.autostart);
   registerShortcuts();
+
+  // 开发调试：CLOCK_AUTOTEST_LAYOUT=1 时验证「切换穿透/锁定会不会把窗口挪走」
+  if (process.env.CLOCK_AUTOTEST_LAYOUT) {
+    const logBounds = (tag) => {
+      for (const [id, win] of windowManager.windows) {
+        if (!win.isDestroyed()) log(`[autotest] ${tag} ${id} ${JSON.stringify(win.getBounds())}`);
+      }
+      log(`[autotest] ${tag} layout=${JSON.stringify(windowManager.layout.data)}`);
+    };
+    setTimeout(() => {
+      logBounds('initial');
+      calendarWindow?.show('main');
+      setTimeout(() => {
+        log(`[autotest] before-drag calendarVisible=${calendarWindow?.isVisible()}`);
+        const mainWin = windowManager.windowFor('main');
+        if (mainWin) {
+          const b = mainWin.getBounds();
+          windowManager.beginDrag(mainWin, { x: b.x + 40, y: b.y + 40 });
+          windowManager.dragTo({ x: b.x + 300, y: b.y + 200 });
+          windowManager.dragTo({ x: b.x + 360, y: b.y + 240 });
+          windowManager.endDrag();
+        }
+        logBounds('after-drag');
+        log(`[autotest] after-drag calendarVisible=${calendarWindow?.isVisible()}`);
+        config.update({ window: { clickThrough: true } });
+        setTimeout(() => {
+          logBounds('clickThrough-on');
+          config.update({ window: { clickThrough: false, locked: true } });
+          setTimeout(() => {
+            logBounds('locked-on');
+            config.update({ window: { locked: false } });
+            setTimeout(() => {
+              logBounds('unlocked');
+              app.quit();
+            }, 600);
+          }, 600);
+        }, 600);
+      }, 900);
+    }, 3500);
+  }
 
   // —— 版本更新：启动 8 秒后检查一次，之后每 6 小时一次 ——
   updater = new Updater({ app, currentVersion: app.getVersion(), config });

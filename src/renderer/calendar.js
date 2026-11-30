@@ -236,8 +236,18 @@ document.getElementById('cal-today').addEventListener('click', () => {
 });
 document.getElementById('cal-close').addEventListener('click', () => api.close());
 
-document.body.addEventListener('pointerenter', () => api.pointerEnter());
-document.body.addEventListener('pointerleave', () => api.pointerLeave());
+// 只有“真的进来过”再离开才算用户移开；窗口刚显示时 Chromium 可能补一个 pointerleave，
+// 那会把用托盘/右键打开的日历在 0.8 秒后误关掉。
+let pointerEntered = false;
+document.body.addEventListener('pointerenter', () => {
+  pointerEntered = true;
+  api.pointerEnter();
+});
+document.body.addEventListener('pointerleave', () => {
+  if (!pointerEntered) return;
+  pointerEntered = false;
+  api.pointerLeave();
+});
 
 // 淡入淡出：主进程控制时机，这里只做 CSS 过渡（透明窗口上 setOpacity 无效）
 panel.style.opacity = '0';

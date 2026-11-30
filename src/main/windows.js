@@ -92,28 +92,83 @@ class WindowManager {
     return screen.getPrimaryDisplay();
   }
 
-  defaultBounds(display) {
+  defaultBounds(inst, display) {
     const area = display.workArea;
     const m = this.configData.window.margin;
-    const size = this.autoSize.get(this.currentId) || DEFAULT_SIZE;
+    const size = this.autoSize.get(inst?.id) || DEFAULT_SIZE;
     const w = Math.min(size.width || DEFAULT_SIZE.width, area.width);
     const h = Math.min(size.height || DEFAULT_SIZE.height, area.height);
+    // 多个实例都落到默认位置时错开，避免叠在一起
+    const index = Math.max(0, this.configData.instances.findIndex((i) => i.id === inst?.id));
+    const step = Math.round(h * 0.9) + 12;
+    const y = Math.max(area.y + 8, Math.round(area.y + area.height - h - m * 2 - index * step));
     return {
       x: Math.round(area.x + area.width - w - m),
-      y: Math.round(area.y + area.height - h - m * 2),
+      y,
       width: Math.round(w),
       height: Math.round(h),
     };
   }
 
+  /** 把矩形夹进某个工作区：保持相对位置，只保证整窗可见 */
+  clampToArea(bounds, area) {
+    const width = Math.min(Math.round(bounds.width), area.width);
+    const height = Math.min(Math.round(bounds.height), area.height);
+    const x = Math.min(Math.max(area.x, bounds.x), area.x + area.width - width);
+    const y = Math.min(Math.max(area.y, bounds.y), area.y + area.height - height);
+    return { x: Math.round(x), y: Math.round(y), width, height };
+  }
+
+  /** 同一位置叠了两个窗口时（常见于布局丢失后都回到默认角落）把后来的挪开 */
+  avoidOverlap(id, bounds) {
+    if (!bounds) return bounds;
+    const area = screen.getDisplayMatching(bounds).workArea;
+    const gap = 16;
+    const clashAt = (x, y) =>
+      [...this.windows].some(([otherId, win]) => {
+        if (otherId === id || win.isDestroyed()) return false;
+        const b = win.getBounds();
+        return Math.abs(b.x - x) < b.width * 0.5 && Math.abs(b.y - y) < b.height * 0.5;
+      });
+    if (!clashAt(bounds.x, bounds.y)) return bounds;
+
+    const candidates = [
+      { x: bounds.x, y: bounds.y + bounds.height + gap },
+      { x: bounds.x, y: bounds.y - bounds.height - gap },
+      { x: bounds.x + bounds.width + gap, y: bounds.y },
+      { x: bounds.x - bounds.width - gap, y: bounds.y },
+    ];
+    for (const c of candidates) {
+      const fits =
+        c.x >= area.x &&
+        c.y >= area.y &&
+        c.x + bounds.width <= area.x + area.width &&
+        c.y + bounds.height <= area.y + area.height;
+      if (fits && !clashAt(c.x, c.y)) return { ...bounds, x: Math.round(c.x), y: Math.round(c.y) };
+    }
+    return bounds;
+  }
+
   create(inst) {
     const display = this.displayFor(inst);
     const saved = this.layout.get(inst.id);
-    const bounds = saved && this.isVisibleOnAnyDisplay(saved) ? saved : this.defaultBounds(display);
+    // 有记录就尽量沿用：跑到屏幕外时“夹回”最近的显示器，而不是丢到默认角落
+    const bounds = saved
+      ? this.isVisibleOnAnyDisplay(saved)
+        ? saved
+        : this.clampToArea(saved, display.workArea)
+      : this.defaultBounds(inst, display);
+    if (saved && !this.isVisibleOnAnyDisplay(saved)) {
+      this.log?.(`[layout] restore-clamp ${inst.id} ${JSON.stringify(saved)} -> ${JSON.stringify(bounds)}`);
+    }
+    const placed = this.avoidOverlap(inst.id, bounds);
+    if (placed.x !== bounds.x || placed.y !== bounds.y) {
+      this.log?.(`[layout] de-overlap ${inst.id} ${JSON.stringify(bounds)} -> ${JSON.stringify(placed)}`);
+    }
     const cfg = this.configData;
 
     const win = new BrowserWindow({
-      ...bounds,
+      ...placed,
       show: false,
       frame: false,
       transparent: true,
@@ -206,8 +261,10 @@ class WindowManager {
     let x = rightAnchored ? b.x + b.width - width : b.x;
     let y = b.y;
     if (bottomAnchored) y = b.y + b.height - height;
-    x = Math.min(Math.max(area.x - 40, x), area.x + area.width - 60);
-    y = Math.min(Math.max(area.y - 20, y), area.y + area.height - 40);
+    // 尺寸变化后必须整窗留在工作区内，否则右/下锚定的时钟会被“顶”出屏幕，
+    // 下一次配置同步就会把它当成越界窗口挪走。
+    x = Math.min(Math.max(area.x, x), area.x + area.width - width);
+    y = Math.min(Math.max(area.y, y), area.y + area.height - height);
     win.setBounds({ x: Math.round(x), y: Math.round(y), width, height }, false);
     this.layout.set(this.idOf(win), win.getBounds());
   }
@@ -259,17 +316,18 @@ class WindowManager {
         win.showInactive();
       }
     }
-    const all = screen.getAllDisplays();
     for (const [id, win] of this.windows) {
       if (win.isDestroyed()) continue;
       const inst = wanted.get(id);
       if (!inst) continue;
       const b = win.getBounds();
-      // 只有「指定的屏幕不存在了」或「整个窗口跑到屏幕外」时才重新摆放，
-      // 避免用户手动拖到别的屏幕后被配置同步拽回去
-      const targetMissing = inst.displayId !== 'auto' && !all.some((d) => String(d.id) === String(inst.displayId));
-      if (targetMissing || !this.isVisibleOnAnyDisplay(b)) {
-        win.setBounds(this.defaultBounds(this.displayFor(inst)), false);
+      // 只有「整个窗口跑到屏幕外」时才夹回可见区域。
+      // 不再因为「配置里的显示器不在了」就丢回默认角落——那会把用户摆好的位置冲掉。
+      if (!this.isVisibleOnAnyDisplay(b)) {
+        const clamped = this.clampToArea(b, this.displayFor(inst).workArea);
+        this.log?.(`[layout] reposition ${id} ${JSON.stringify(b)} -> ${JSON.stringify(clamped)}`);
+        win.setBounds(clamped, false);
+        this.layout.set(id, win.getBounds());
       }
     }
   }
@@ -316,7 +374,7 @@ class WindowManager {
     for (const [id, win] of this.windows) {
       const inst = this.configData.instances.find((i) => i.id === id);
       if (!inst || win.isDestroyed()) continue;
-      win.setBounds(this.defaultBounds(this.displayFor(inst)), false);
+      win.setBounds(this.defaultBounds(inst, this.displayFor(inst)), false);
     }
   }
 
