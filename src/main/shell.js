@@ -49,7 +49,7 @@ function createSettingsWindow({ rootDir, parent, tab }) {
     show: false,
     frame: false,
     backgroundColor: '#0b0f14',
-    title: '悬浮时钟 · 设置',
+    title: '硕果工坊-轻便时钟 · 设置',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(rootDir, 'src', 'preload', 'settings.js'),

@@ -136,7 +136,7 @@ git push origin v1.0.3
 ```
 
 3. **填仓库信息**：仓库页右上角 **About**（齿轮图标）→ Description 填
-   “半透明桌面悬浮时钟：SNTP 网络授时、时区、农历节气节假日、多屏多实例”，
+   “硕果工坊-轻便时钟：Windows 半透明桌面悬浮时钟，SNTP 网络授时、时区、农历节气节假日、多屏多实例”，
    Website 留空，Topics 建议加：`windows` `electron` `clock` `widget` `desktop` `lunar-calendar` `ntp`。
 4. **确认 Actions 可用**：Settings → Actions → General，选择 “Allow all actions”（默认就是）。
 
@@ -148,7 +148,7 @@ git push origin v1.0.3
 | --- | --- |
 | `remote: error: File ... is 358 MB; this exceeds GitHub's file size limit` | 把 `build/` 提交进去了。先 `git rm -r --cached build`，确认 `.gitignore` 生效后重新提交，zip 放 Release。 |
 | push 时一直要密码 / 403 | GitHub 已不支持用账号密码推送。用 Git 凭据管理器登录，或在 GitHub 设置里创建 Personal Access Token 当密码。 |
-| 中文文件名显示乱码 | 本项目只有一个 `启动悬浮时钟.vbs`，已用 UTF-16 保存并在 `.gitattributes` 里标记为二进制，正常不会乱码。 |
+| 中文文件名显示乱码 | 本项目只有一个 `启动轻便时钟.vbs`，已用 UTF-16 保存并在 `.gitattributes` 里标记为二进制，正常不会乱码。 |
 | clone 下来文件全变成 CRLF | `.gitattributes` 已统一为 LF，无需处理。 |
 | Actions 里 `npm ci` 很慢 | 正常，Electron 体积大；CI 已设置 `ELECTRON_SKIP_BINARY_DOWNLOAD=1` 跳过测试阶段的下载。 |
 
@@ -167,4 +167,5 @@ git push
 git tag v1.0.4
 git push origin v1.0.4
 ```
+
 

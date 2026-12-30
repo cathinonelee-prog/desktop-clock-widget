@@ -284,7 +284,7 @@ shell.Run "${escaped}", 0, False
   }
 
   #script() {
-    return `# 悬浮时钟自动更新脚本（由程序生成，升级完成后可删除）
+    return `# 硕果工坊-轻便时钟自动更新脚本（由程序生成，升级完成后可删除）
 param(
   [Parameter(Mandatory=$true)][int]$AppPid,
   [Parameter(Mandatory=$true)][string]$Zip,

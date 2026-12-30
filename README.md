@@ -1,17 +1,20 @@
-# 悬浮时钟 · Desktop Clock Widget
+# 硕果工坊-轻便时钟 · Desktop Clock Widget
 
-一个 Windows 上的半透明桌面悬浮时钟：**SNTP 网络授时自动对齐**、**可手动选择时区**、
+硕果工坊出品的 Windows 半透明桌面悬浮时钟：**SNTP 网络授时自动对齐**、**可手动选择时区**、
 **始终置顶 / 固定在桌面层**两种层级、内置**农历、二十四节气、法定节假日与调休**，
 并且可以**同时开多个窗口分屏显示**（多显示器各放一个，各用不同的显示模式）。
 
 适合把任务栏右下角的时钟隐藏之后，用一块更顺眼的浮动时钟代替它。
+
+> 原名「悬浮时钟」，从 v1.3.0 起更名为「硕果工坊-轻便时钟」。程序文件仍叫 `DesktopClock.exe`，
+> 配置目录与自动更新通道保持不变，老版本可以照常自动升级。
 
 [![CI](https://github.com/cathinonelee-prog/desktop-clock-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/cathinonelee-prog/desktop-clock-widget/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cathinonelee-prog/desktop-clock-widget)](https://github.com/cathinonelee-prog/desktop-clock-widget/releases)
 [![License](https://img.shields.io/github/license/cathinonelee-prog/desktop-clock-widget)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011-0078D4)
 
-![悬浮时钟](docs/preview-widget.png)
+![硕果工坊-轻便时钟](docs/preview-widget.png)
 
 ## 目录
 
@@ -120,13 +123,13 @@
 ### 便携版（推荐）
 
 1. 在 [Releases](https://github.com/cathinonelee-prog/desktop-clock-widget/releases/latest) 页面下载最新的 `DesktopClock-win32-x64.zip`；
-2. 解压到任意目录（例如 `D:\Tools\悬浮时钟\`）；
+2. 解压到任意目录（例如 `D:\Tools\硕果工坊-轻便时钟\`）；
 3. 双击 `DesktopClock.exe` 运行。
 
 > 程序没有代码签名，首次运行 Windows 可能提示“Windows 已保护你的电脑”。
 > 点 **更多信息 → 仍要运行** 即可；这是 SmartScreen 对所有未签名 exe 的默认行为。
 
-也可以运行仓库根目录的 `启动悬浮时钟.vbs`：存在打包版时优先启动它，否则回退到源码运行。
+也可以运行仓库根目录的 `启动轻便时钟.vbs`：存在打包版时优先启动它，否则回退到源码运行。
 
 ### 从源码运行
 
@@ -226,7 +229,7 @@ clock-widget/
 │  │  └─ shell.js      app:// 协议与设置窗口
 │  ├─ preload/         contextBridge 暴露的最小 API
 │  ├─ renderer/
-│  │  ├─ widget.*      悬浮时钟窗口
+│  │  ├─ widget.*      时钟窗口
 │  │  ├─ settings.*    设置窗口
 │  │  └─ lib/          时区格式化、农历、节假日、视图渲染
 │  ├─ data/holidays/   2004–2027 法定节假日数据
@@ -284,7 +287,7 @@ pwsh -File scripts\test-update.ps1
 也可以把 NTP 服务器换成内网授时服务器。
 
 **Q：时间比手机慢/快几百毫秒正常吗？**
-正常。状态里显示的“偏差”就是本机系统时间与网络时间的差值，悬浮时钟显示的是对齐后的网络时间。
+正常。状态里显示的“偏差”就是本机系统时间与网络时间的差值，轻便时钟显示的是对齐后的网络时间。
 
 **Q：为什么没有“亚克力 / 毛玻璃”背景模糊？**
 两个坑都踩过了，所以最终把背景模糊整个去掉了：
@@ -321,5 +324,6 @@ pwsh -File scripts\test-update.ps1
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 悬浮时钟 contributors
+[MIT](LICENSE) © 2026 硕果工坊 contributors
+
 

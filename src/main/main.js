@@ -239,7 +239,7 @@ function buildWidgetMenu(instanceId) {
     { label: '立即对齐网络时间', click: () => clock.sync() },
     { label: '设置…', click: () => openSettings() },
     { type: 'separator' },
-    { label: '退出悬浮时钟', click: () => quitApp() },
+    { label: '退出硕果工坊-轻便时钟', click: () => quitApp() },
   ]);
 }
 
@@ -316,7 +316,7 @@ function createTray() {
   }
   tray = new Tray(image);
   log(`tray icon empty=${image.isEmpty()} size=${JSON.stringify(image.getSize())}`);
-  tray.setToolTip('悬浮时钟');
+  tray.setToolTip('硕果工坊-轻便时钟');
   rebuildTrayMenu();
   tray.on('double-click', () => openSettings());
   tray.on('click', () => openSettings());
@@ -328,7 +328,7 @@ function notifyUpdate(version) {
   try {
     if (!Notification.isSupported()) return;
     const toast = new Notification({
-      title: '悬浮时钟有新版本',
+      title: '硕果工坊-轻便时钟有新版本',
       body: `v${version} 已发布，点击打开设置即可一键更新`,
       silent: true,
     });
